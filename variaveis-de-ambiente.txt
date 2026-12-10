@@ -1,0 +1,16 @@
+Variáveis para criar na Vercel (Settings > Environment Variables). Escreva os valores só lá, nunca neste arquivo.
+
+SESSION_SECRET ........... sequência aleatória longa (32+ caracteres). Assina as sessões.
+ADMIN_USER ............... usuário da administração
+ADMIN_PASSWORD ........... senha da administração (forte, única)
+SITE_URL ................. endereço do site, sem barra no final. Ex.: https://seu-site.vercel.app
+TWITCH_CLIENT_ID ......... do aplicativo da Twitch
+TWITCH_CLIENT_SECRET ..... do aplicativo da Twitch
+SUPABASE_URL ............. endereço do projeto no Supabase
+SUPABASE_SERVICE_KEY ..... chave de serviço (service_role) do Supabase. Só no servidor!
+TMDB_TOKEN ............... token de acesso de leitura do TMDB
+CANAL_TWITCH ............. nome do canal da K4rlla na Twitch
+AWARDS_URL ............... (opcional) endereço do site do Awards
+
+Para testar no computador, as mesmas variáveis vão em um arquivo .env na pasta do projeto
+(não envie o .env para o GitHub: crie um .gitignore com a linha .env).

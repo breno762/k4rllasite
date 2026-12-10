@@ -1,0 +1,93 @@
+SITE DA K4RLLA
+==============
+
+Arquivos
+- index.html, style.css, script.js ... a página (estrutura, visual e funcionamento)
+- api/auth.js ........... login com a Twitch (para quem envia algo)
+- api/admin.js .......... login da administração (usuário e senha) e edição de filmes, jogos, links e envios
+- api/envios.js ......... envios de quem entrou com a Twitch
+- api/conteudo.js ....... entrega filmes, jogos e links guardados no Supabase
+- api/tmdb.js ........... consulta o TMDB com o token guardado na Vercel
+- api/igdb.js ........... busca de jogos (capas) no IGDB; usa o mesmo app da Twitch (TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET)
+- api/config.js ......... canal da Twitch e endereço do Awards
+- lib/util.js ........... sessão assinada, cookies e acesso ao Supabase (usado pelas funções)
+- supabase/schema.sql ... tabelas do banco
+- favicon.svg, favicon-32.png, apple-touch-icon.png, simbolo.png ... ícones
+- variaveis-de-ambiente.txt ... lista das variáveis que você cria na Vercel
+Suba a pasta INTEIRA (inclusive api, lib e supabase).
+
+Passo a passo
+1. SUPABASE: crie um projeto (de preferência novo, só deste site). Em SQL Editor > New query, cole o conteúdo de
+   supabase/schema.sql e clique em Run.
+2. TWITCH: em dev.twitch.tv/console, crie um aplicativo. Em "OAuth Redirect URLs" coloque exatamente:
+      https://SEU-SITE/api/auth?a=callback
+   (troque SEU-SITE pelo endereço do site, sem barra no final). Copie o Client ID e gere o Client Secret.
+3. VERCEL: Settings > Environment Variables. Crie as variáveis de variaveis-de-ambiente.txt.
+   Depois de criar ou mudar uma variável, faça um novo deploy (Deployments > Redeploy).
+   Framework Preset: "Other" (não precisa de build).
+4. Abra o site, clique no cadeado (canto inferior direito) e entre com ADMIN_USER e ADMIN_PASSWORD.
+
+Como funciona
+- Quem quer enviar algo entra com a Twitch (botão no ícone de entrar). Convidado só navega.
+- Os envios aparecem para os administradores na aba Enviar e na Administração, cada um no seu player,
+  com Aprovar e Recusar. Recusar exclui o envio (pede confirmação); existe também o botão "Excluir todos os recusados".
+- Pela Administração você adiciona e remove filmes (com a nota da K4rlla), jogos e links. Tudo vai para o Supabase.
+- Jogos: na Administração, aba Jogos, busque pelo nome (IGDB) para trazer a capa, ou cole o link de uma imagem (https://...).
+  A aba Jogos mostra a capa, a nota da K4rlla e o último jogado, com busca, filtro e ordem, como a aba Filmes.
+- Se você já tinha criado a tabela "jogos" antes, rode no SQL Editor:  alter table public.jogos add column if not exists capa text;
+- As chaves secretas ficam só na Vercel. O navegador nunca recebe o TMDB_TOKEN, a chave do Supabase nem o segredo da Twitch.
+- A sessão do administrador dura 12 horas; a de quem entrou com a Twitch, 30 dias.
+
+Se aparecer "Não foi possível salvar. Motivo: ..." na administração
+O motivo vem do servidor e só aparece para o administrador. Os mais comuns:
+- "Could not find the table 'public.filmes'" ... o schema.sql não foi rodado neste projeto do Supabase (SQL Editor > Run).
+- "Could not find the 'tmdb_id' column" ou "column ... does not exist" ... já existia uma tabela com o mesmo nome (de outro
+  site no mesmo projeto) e o schema.sql não a recriou. Use um projeto novo do Supabase só para este site.
+- "permission denied for table ..." (erro 42501) ... a chave de serviço não tem permissão nas tabelas. Rode no SQL Editor:
+    grant usage on schema public to service_role;
+    grant select, insert, update, delete on public.usuarios, public.admins, public.envios, public.filmes, public.jogos, public.links to service_role;
+- "Invalid API key", "JWT" ou erro 401 ... a SUPABASE_SERVICE_KEY está errada. Use a chave service_role (secreta), não a anon.
+- "Supabase não configurado" ... falta SUPABASE_URL ou SUPABASE_SERVICE_KEY na Vercel (confira também o ambiente: Production).
+- "fetch failed" ... a SUPABASE_URL está errada. Deve ser só https://xxxx.supabase.co, sem /rest/v1 no final.
+Depois de corrigir uma variável, faça um novo deploy. Os detalhes também ficam em Vercel > Logs.
+
+Se um filme, jogo ou link salvo não aparece no site
+- Atualize a página (Ctrl+F5). Para os visitantes, o conteúdo novo pode levar até cerca de 30 segundos para aparecer.
+- Na administração, a lista é recarregada na hora depois de salvar. Se aparecer "Não foi possível ler do banco: ...",
+  a tabela citada tem problema (veja o motivo em Vercel > Logs). As outras abas continuam funcionando.
+
+Se o botão "Entrar com a Twitch" não leva à página da Twitch
+- A janela de entrar mostra o motivo logo abaixo do botão. "Faltam na Vercel: ..." = crie as variáveis citadas e faça um novo deploy.
+  "SITE_URL inválido" = use o endereço completo com https:// e sem barra no final.
+  "api/auth não encontrado" = a pasta api não foi enviada para a Vercel.
+- Para testar direto, abra no navegador  https://SEU-SITE/api/auth?a=twitch  : deve abrir a página da Twitch.
+- Se você já autorizou este app antes, a Twitch pode pular a tela de autorização e voltar direto ao site. Isso é normal.
+  Para ver a tela de novo, vá em twitch.tv/settings/connections e desconecte o app.
+
+Se o login com a Twitch voltar com "(código: ...)"
+- estado ..... o login demorou demais ou os cookies estão bloqueados. Tente de novo.
+- config ..... falta TWITCH_CLIENT_ID ou TWITCH_CLIENT_SECRET na Vercel.
+- token ...... a Twitch recusou o código: confira o Client Secret e se o endereço de retorno cadastrado no app da Twitch é
+               exatamente  https://SEU-SITE/api/auth?a=callback  (igual ao SITE_URL, sem barra no final).
+- perfil ..... não foi possível ler o perfil na Twitch.
+- banco ...... não foi possível salvar o usuário no Supabase (confira o schema.sql e as permissões).
+- servidor ... erro inesperado; veja Vercel > Logs.
+Se a página da Twitch mostrar "redirect_uri does not match", o endereço de retorno do app da Twitch está diferente do SITE_URL.
+
+Segurança
+- Use uma senha de administrador forte e que não seja usada em outro lugar.
+- SESSION_SECRET deve ser uma sequência aleatória longa (32 caracteres ou mais). Trocá-lo desconecta todo mundo.
+- A tabela "admins" do schema.sql não é usada por enquanto (o administrador é só o usuário e senha das variáveis).
+- O freio contra tentativas de senha é simples (5 erros bloqueiam por 15 minutos naquela instância do servidor).
+  Se quiser algo mais forte, use um serviço de proteção da Vercel.
+
+Testar no computador
+- Abrir o index.html com dois cliques mostra a página, mas as funções /api não existem: o login, os envios e a
+  administração só funcionam no site publicado na Vercel ou com "vercel dev" (com um arquivo .env com as variáveis).
+- Para o login da Twitch funcionar no computador, cadastre também http://localhost:3000/api/auth?a=callback
+  no app da Twitch e use SITE_URL=http://localhost:3000.
+
+Observações
+- Os links curtos do TikTok (vm.tiktok.com) não abrem no player; é preciso o link completo do vídeo.
+- Os players (TikTok, YouTube, Instagram, Twitch) dependem de cada plataforma permitir a exibição.
+- Mudanças no conteúdo podem levar alguns segundos para aparecer para todos (cache curto).
